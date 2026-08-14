@@ -18,8 +18,10 @@ import moe.shizuku.manager.R
 import moe.shizuku.manager.MainActivity
 import moe.shizuku.manager.ShizukuSettings
 import moe.shizuku.manager.receiver.ShizukuReceiverStarter
+import moe.shizuku.manager.utils.EnvironmentUtils
 import moe.shizuku.manager.utils.SettingsPage
 import moe.shizuku.manager.utils.ShizukuStateMachine
+import moe.shizuku.manager.utils.UserHandleCompat
 import java.util.concurrent.atomic.AtomicBoolean
 
 class WatchdogService : Service() {
@@ -27,7 +29,15 @@ class WatchdogService : Service() {
     private val stateListener: (ShizukuStateMachine.State) -> Unit = {
         if (it == ShizukuStateMachine.State.CRASHED) {
             showCrashNotification()
-            ShizukuReceiverStarter.start(applicationContext)
+            // The visible Android Automotive session is a secondary user on
+            // headless-system-user devices, so crash recovery must not be
+            // rejected by the upstream user-0-only guard.
+            val isSecondaryAutomotiveForegroundUser = UserHandleCompat.myUserId() > 0
+                    && EnvironmentUtils.isAutomotiveForegroundUser(applicationContext)
+            ShizukuReceiverStarter.start(
+                applicationContext,
+                forceStart = isSecondaryAutomotiveForegroundUser
+            )
         }
     }
 

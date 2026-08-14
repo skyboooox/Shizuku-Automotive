@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.SystemProperties
+import android.os.UserManager
 import moe.shizuku.manager.ShizukuApplication
 import moe.shizuku.manager.ShizukuSettings
 import com.topjohnwu.superuser.Shell
@@ -25,6 +26,17 @@ object EnvironmentUtils {
         return (appContext.getSystemService(UiModeManager::class.java).currentModeType
                 == Configuration.UI_MODE_TYPE_TELEVISION ||
                 appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
+    }
+
+    @JvmStatic
+    fun isAutomotive(): Boolean {
+        return appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+    }
+
+    @JvmStatic
+    fun isAutomotiveForegroundUser(context: Context): Boolean {
+        val userManager = context.getSystemService(UserManager::class.java)
+        return isAutomotive() && userManager.isUserForeground
     }
 
     fun isTlsSupported(): Boolean {

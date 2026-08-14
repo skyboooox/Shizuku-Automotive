@@ -93,7 +93,9 @@ public class ShizukuSettings {
 
     @LaunchMethod
     public static int getLastLaunchMode() {
-        return getPreferences().getInt("mode", LaunchMethod.UNKNOWN);
+        // Automotive build defaults to ADB so boot startup works before the first
+        // settings screen visit in the foreground automotive user.
+        return getPreferences().getInt("mode", LaunchMethod.ADB);
     }
 
     public static void setLastLaunchMode(@LaunchMethod int method) {
@@ -121,7 +123,10 @@ public class ShizukuSettings {
     public static boolean getStartOnBoot(Context context) {
         ComponentName bootCompleteReceiver = new ComponentName(context.getPackageName(), BootCompleteReceiver.class.getName());
         int state = context.getPackageManager().getComponentEnabledSetting(bootCompleteReceiver);
-        return state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        // The receiver is enabled in the manifest for the automotive build,
+        // so DEFAULT means enabled until the user explicitly disables it.
+        return state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                || state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
     }
 
     public static void setStartOnBoot(Context context, boolean enable) {
@@ -135,7 +140,7 @@ public class ShizukuSettings {
     }
     
     public static boolean getWatchdog() {
-        return getPreferences().getBoolean(Keys.KEY_WATCHDOG, false);
+        return getPreferences().getBoolean(Keys.KEY_WATCHDOG, true);
     }
 
     public static boolean isWatchdogRunning() {

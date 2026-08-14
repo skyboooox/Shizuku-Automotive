@@ -39,7 +39,10 @@ class HomeAdapter(private val homeModel: HomeViewModel, private val appsModel: A
         val grantedCount = appsModel.grantedCount.value?.data ?: 0
         val adbPermission = status.permission
         val running = status.isRunning
-        val isPrimaryUser = UserHandleCompat.myUserId() == 0
+        // Automotive commonly keeps user 0 headless and renders the launcher
+        // in a foreground secondary user. That visible user must get the same
+        // local ADB startup controls as the primary user.
+        val canStart = UserHandleCompat.myUserId() == 0 || EnvironmentUtils.isAutomotive()
 
         clear()
         addItem(ServerStatusViewHolder.CREATOR, status, ID_STATUS)
@@ -53,7 +56,7 @@ class HomeAdapter(private val homeModel: HomeViewModel, private val appsModel: A
             addItem(AdbPermissionLimitedViewHolder.CREATOR, status, ID_ADB_PERMISSION_LIMITED)
         }
 
-        if (isPrimaryUser) {
+        if (canStart) {
             val rootRestart = running && status.uid == 0
 
             if (EnvironmentUtils.isRooted()) addItem(StartRootViewHolder.CREATOR, rootRestart, ID_START_ROOT)
